@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0f1419">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="比重瓶">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>比重瓶濃度換算</title>
+<style>
+:root{
+  --bg:#0f1419; --panel:#171e26; --panel2:#1f2832; --line:#2c3846;
+  --text:#e8edf2; --muted:#8a99a8; --accent:#4cc2ff; --ok:#3ddc84; --bad:#ff5c5c; --warn:#ffb020;
+  --c:#4cc2ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font-family:"Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums;font-family:"Segoe UI","Roboto Mono",Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-height:620px}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:1px}
+header .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+header .sp{flex:1}
+header .clock{color:var(--muted);font-size:14px}
+.tempw{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:4px 12px;font-size:14px}
+.tempw input{width:76px;font-size:20px;text-align:center;padding:2px 4px}
+.tempw .age{font-size:12px;color:var(--muted)}
+.tempw.stale{border-color:var(--warn)}
+.tempw.stale .age{color:var(--warn)}
+.badge{font-size:10.5px;border-radius:6px;padding:0 6px;margin-left:4px}
+.badge.p{background:color-mix(in srgb,var(--ok) 25%,transparent);color:var(--ok)}
+.badge.l{background:rgba(255,255,255,.08);color:var(--muted)}
+.grid{display:grid;grid-template-columns:260px 1fr 380px;gap:14px;padding:14px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:0}
+/* left */
+.left{display:flex;flex-direction:column;padding:12px;gap:8px;overflow:auto}
+.left h2,.right h2{font-size:13px;color:var(--muted);margin:2px 4px 4px;font-weight:600;letter-spacing:1px}
+.bottle{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:12px;
+  background:var(--panel2);border:2px solid transparent}
+.bottle .no{font-size:30px;font-weight:800;min-width:52px;color:var(--bc)}
+.bottle .meta{font-size:11.5px;color:var(--muted);line-height:1.5}
+.bottle.active{border-color:var(--bc);background:color-mix(in srgb,var(--bc) 14%,var(--panel2))}
+.bottle .ship{font-size:11px;color:var(--text);background:color-mix(in srgb,var(--bc) 35%,transparent);border-radius:6px;padding:0 6px;margin-left:4px}
+.lbtn{width:100%;padding:9px;border-radius:10px;background:transparent;border:1px dashed var(--line);color:var(--muted)}
+.lbtn:hover{color:var(--text);border-color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* center */
+.center{display:flex;flex-direction:column;justify-content:center;padding:18px 26px;gap:14px;overflow:auto}
+.modes{display:flex;gap:6px;background:var(--panel2);padding:5px;border-radius:12px;align-self:center}
+.modes button{border:0;background:transparent;padding:10px 22px;border-radius:9px;font-size:16px;color:var(--muted)}
+.modes button.on{background:var(--c);color:#06121b;font-weight:700}
+.cur{display:flex;justify-content:center;align-items:baseline;gap:12px;color:var(--muted);font-size:15px}
+.cur b{color:var(--c);font-size:22px}
+.inputs{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px;align-items:center}
+.field label{font-size:14px;color:var(--muted)}
+.field .box{display:flex;align-items:baseline;gap:8px;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:6px 16px}
+.field .box:focus-within{border-color:var(--c)}
+.field input{border:0;background:transparent;font-size:40px;width:280px;text-align:right;outline:none;padding:0}
+.field .u{color:var(--muted);font-size:18px}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.chips button{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:5px 10px;font-size:14px}
+.chips button:hover{border-color:var(--c)}
+.hero{text-align:center;padding:10px 0 0}
+.hero .lab{font-size:15px;color:var(--muted)}
+.hero .big{font-size:clamp(64px,9vw,128px);font-weight:800;line-height:1.05;color:var(--c)}
+.hero .big small{font-size:.35em;color:var(--muted);font-weight:600;margin-left:8px}
+.hero .sub{font-size:16px;color:var(--muted);margin-top:4px}
+.verdict{display:inline-block;margin-top:6px;font-size:22px;font-weight:800;padding:4px 18px;border-radius:10px}
+.verdict.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.verdict.bad{background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
+.band{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:12px}
+.band .b{background:var(--panel2);border-radius:12px;padding:12px;text-align:center;border:1px solid var(--line)}
+.band .b .t{font-size:13px;color:var(--muted)}
+.band .b .w{font-size:30px;font-weight:700}
+.band .b .c{font-size:13px;color:var(--muted)}
+.band .b.mid{border-color:var(--c)}
+.band .b.mid .w{color:var(--c)}
+.note{font-size:12.5px;color:var(--muted);text-align:center;line-height:1.6}
+/* right */
+.right{display:flex;flex-direction:column;padding:12px;gap:10px;min-height:0}
+#chart{width:100%;height:240px;background:var(--panel2);border-radius:10px}
+.tbl{overflow:auto;flex:1;min-height:0;border-radius:10px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;text-align:right}
+th{position:sticky;top:0;background:var(--panel2);color:var(--muted);font-weight:600;font-size:12.5px}
+td:first-child,th:first-child{text-align:left}
+tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+tr.hl td{background:color-mix(in srgb,var(--c) 22%,transparent)!important}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:9}
+.mask.show{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(980px,94vw);max-height:92vh;overflow:auto;padding:20px 24px}
+.modal h3{margin:0 0 12px;font-size:20px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mrow{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.mrow label{font-size:13px;color:var(--muted);min-width:70px}
+.mrow input{padding:7px 10px;width:140px}
+textarea{width:100%;height:230px;padding:10px;font-size:13px;font-family:Consolas,monospace}
+.fitbox{background:var(--panel2);border-radius:10px;padding:12px;font-size:14px;line-height:1.8}
+.fitbox .k{color:var(--muted);display:inline-block;min-width:92px}
+.btn{padding:9px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel2)}
+.btn.pri{background:var(--accent);color:#06121b;border-color:var(--accent);font-weight:700}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
+.mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.mfoot .sp{flex:1}
+.small{font-size:12px;color:var(--muted)}
+.res{max-height:150px;overflow:auto;font-size:12px;margin-top:6px}
+.res td,.res th{padding:2px 6px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#06121b;padding:8px 18px;border-radius:10px;font-weight:700;display:none;z-index:20}
+@media (max-width:1180px){.grid{grid-template-columns:220px 1fr}.right{display:none}}
+@media (max-width:760px){
+  .app{height:auto;min-height:100vh;display:block}
+  header{flex-wrap:wrap;padding:8px 12px;gap:6px}
+  header h1{font-size:17px}
+  header .tag,header .clock,header .sp{display:none}
+  .tempw{flex:1;justify-content:center;flex-wrap:wrap}
+  .grid{grid-template-columns:1fr;padding:8px;gap:8px}
+  .left{padding:8px;gap:6px}
+  .left h2,.left .lbtn,.left .row2,.left > .small{display:none}
+  #bottleList{flex-direction:row!important;overflow-x:auto;gap:6px!important}
+  .bottle{width:auto;flex:1 0 auto;padding:6px 12px;justify-content:center}
+  .bottle .meta{display:none}
+  .bottle .no{font-size:24px;min-width:0}
+  .center{padding:12px 10px;gap:10px}
+  .modes{width:100%}
+  .modes button{flex:1;padding:8px 4px;font-size:13px}
+  .field input{width:190px;font-size:30px}
+  .field .box{padding:4px 12px}
+  .hero{padding-top:0}
+  .hero .big{font-size:64px}
+  .hero .sub{font-size:13px}
+  .band{gap:6px}
+  .band .b{padding:8px 4px}
+  .band .b .w{font-size:17px}
+  .band .b .t,.band .b .c{font-size:11px}
+  .right{display:flex}
+  #chart{display:none}
+  .tbl{max-height:none}
+  .mgrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>比重瓶濃度換算</h1>
+    <span class="tag">網頁版・開過一次斷網也能用</span>
+    <span class="sp"></span>
+    <div class="tempw" id="tempw" title="抄成大比重瓶紀錄最新一筆的「溫度」。差 1°C 約差 0.26 g ≈ 410 mg/L">
+      水溫 <input id="waterT" class="num" inputmode="decimal"> °C <span class="age" id="tAge"></span>
+    </div>
+    <span class="sp"></span>
+    <span class="clock num" id="clock"></span>
+  </header>
+  <div class="grid">
+    <!-- 左：瓶號 -->
+    <aside class="card left">
+      <h2>瓶號</h2>
+      <div id="bottleList" style="display:flex;flex-direction:column;gap:8px"></div>
+      <button class="lbtn" id="addBtn">＋ 新增瓶號（貼資料自動迴歸）</button>
+      <button class="lbtn" id="editBtn">編輯目前瓶號 / 補資料重算</button>
+      <div class="row2">
+        <button class="lbtn" id="exportBtn">匯出設定</button>
+        <button class="lbtn" id="importBtn">匯入設定</button>
+      </div>
+      <button class="lbtn" id="mcuBtn">複製微控制器用參數</button>
+      <button class="lbtn" id="resetBtn">恢復成共用瓶號資料</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <div class="small" style="margin-top:auto;line-height:1.6">
+        <span class="badge p">精準</span> 成大公式：W1、瓶容積 V ＋ 水溫查成大水密度表（跟成大逐筆對過，差不到 0.03 mg/L）<br>
+        <span class="badge l">線性</span> W3 = 斜率 × 濃度 + 截距（不管水溫）<br>
+        誤差（成大算法）= (濃度計 − 比瓶濃度) ÷ 比瓶濃度<br>
+        <span id="dataVer"></span>
+      </div>
+    </aside>
+
+    <!-- 中：核心 -->
+    <main class="card center">
+      <div class="modes" id="modes">
+        <button data-m="c2w" class="on">濃度計 → 標準克重</button>
+        <button data-m="w2c">克重 → 濃度</button>
+        <button data-m="chk">比瓶誤差檢查</button>
+      </div>
+      <div class="cur">目前瓶號 <b id="curNo">-</b> <span id="curShip"></span></div>
+
+      <div class="inputs" id="inputs"></div>
+      <div class="chips" id="chips"></div>
+
+      <div class="hero">
+        <div class="lab" id="heroLab"></div>
+        <div class="big num" id="heroBig">-</div>
+        <div class="sub num" id="heroSub"></div>
+        <div id="verdictWrap"></div>
+      </div>
+
+      <div class="band" id="band"></div>
+      <div class="note" id="note"></div>
+    </main>
+
+    <!-- 右：圖表與對照表 -->
+    <aside class="card right">
+      <h2>濃度－克重 對照（目前瓶號）</h2>
+      <svg id="chart" viewBox="0 0 360 240" preserveAspectRatio="none"></svg>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>濃度計 mg/L</th><th>合格下限 g</th><th>標準 g</th><th>合格上限 g</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- 新增/編輯 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="mTitle">新增瓶號</h3>
+    <div class="mgrid">
+      <div>
+        <div class="mrow"><label>瓶號</label><input id="mNo" placeholder="例如 47"><label style="min-width:auto">用在哪條船（選填）</label><input id="mShip" placeholder="例如 6號"></div>
+        <div class="small" style="margin-bottom:6px">把成大比重瓶紀錄的<b>整列</b>貼上（一行一筆，溫度、水密度、土密度、W1、W2、W3、比重瓶法濃度都要在）→ 會反推這支瓶的 W1 跟容積 V，變成<b>精準模式</b>（含水溫）。只貼「W3 濃度」兩欄就只能做線性。</div>
+        <textarea id="mData" placeholder="12月10日	18:13	否	46	25.2	0.99699	2.72	167.93	1154.5	1206.0	82247.49	80964.00	-1.56%
+1206.0	82247.49"></textarea>
+        <div class="mrow" style="margin-top:10px">
+          <label>或直接填</label>
+          <input id="mSlope" placeholder="斜率">
+          <input id="mInt" placeholder="截距">
+          <span class="small">（有貼資料就以資料迴歸為準）</span>
+        </div>
+      </div>
+      <div>
+        <div class="fitbox" id="fitBox">貼上資料後這裡會即時顯示迴歸結果</div>
+        <div class="res" id="resBox"></div>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn danger" id="mDel">刪除這個瓶號</button>
+      <span class="sp"></span>
+      <button class="btn" id="mCancel">取消</button>
+      <button class="btn pri" id="mSave">儲存</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ====== 共用瓶號 ======
+// 正式資料在同資料夾的 bottles.json（大家共用，改那份就好）。下面是內建備份，讀不到 bottles.json 時才用。
+// W1、V20：從成大正式比重瓶紀錄逐筆反推（瓶容積 V = V20×(1+0.000024×(水溫−20))，V0/V1 是同一條線換個寫法）
+const DATA_VER = "2026-12-19b";
+const DEFAULTS = [{"no":"43","ship":"8號","color":"#f43f5e","W1":195.67,"V20":972.41589,"V0":971.94913,"V1":0.02333798,"n":235,"src":"成大紀錄 235 筆反推（25.1~27.2°C，最後 2026-12-19 06:10），跟成大最大差 0.015 mg/L","slope":0.0006160411089259119,"intercept":1165.3268010680156,"points":[]},{"no":"45","ship":"","color":"#f59e0b","W1":156.81,"V20":979.51616,"V0":979.045992,"V1":0.02350839,"n":58,"src":"成大紀錄 58 筆反推（25~26.8°C，最後 2026-12-04 13:01），跟成大最大差 0.016 mg/L","slope":0.0006205392441882567,"intercept":1133.5469250825656,"points":[]},{"no":"46","ship":"6號","color":"#818cf8","W1":167.93,"V20":989.37102,"V0":988.896122,"V1":0.0237449,"n":120,"src":"成大紀錄 120 筆反推（25~25.9°C，最後 2026-12-19 05:34），跟成大最大差 0.013 mg/L","slope":0.000626782456526868,"intercept":1154.4938233478472,"points":[]},{"no":"47","ship":"8號","color":"#e879f9","W1":187.78,"V20":973.42978,"V0":972.962534,"V1":0.02336231,"n":15,"src":"成大紀錄 15 筆反推（25.5~26.4°C，最後 2026-12-18 11:25），跟成大最大差 0.01 mg/L","slope":0.0006166834245506893,"intercept":1158.4478143023168,"points":[]},{"no":"49","ship":"","color":"#22c55e","W1":191.32,"V0":974.8754,"V1":0.02583,"n":553,"src":"成大紀錄 553 筆・21.3~27.8°C・最後 2026-03-25・最大偏差 0.0181%（12 月沒有成大紀錄，沿用舊參數）","slope":0.0006179341889854964,"intercept":1163.95653395945,"points":[]},{"no":"50","ship":"","color":"#2dd4bf","W1":200.37,"V20":967.63753,"V0":967.173064,"V1":0.0232233,"n":57,"src":"成大紀錄 57 筆反推（25~25.6°C，最後 2026-12-10 01:30），跟成大最大差 0.016 mg/L","slope":0.0006130139409995966,"intercept":1165.2619989708887,"points":[]}];
+const RW_DEFAULT = {"10":0.9997,"11":0.999605,"12":0.999498,"13":0.999377,"14":0.999244,"15":0.999098,"16":0.998941,"17":0.998773,"18":0.998593,"19":0.998403,"20":0.998202,"21":0.99799,"22":0.997768,"23":0.997536,"24":0.997294,"25":0.997043,"26":0.996782,"27":0.996511,"28":0.996232,"29":0.995943,"30":0.995645,"31":0.995339,"32":0.995024,"33":0.994701,"34":0.994369,"35":0.99403};   // 成大水密度表（比瓶檔「比瓶溫度修正系數」，每度一值、中間線性內插）
+const PALETTE = ["#4cc2ff","#f43f5e","#f59e0b","#818cf8","#22c55e","#e879f9","#2dd4bf","#fb923c","#a3e635"];
+const KEY = "sg-bottle-calc.web.v1";
+const TOL = 0.05;   // ±5%
+const C_MIN = 10000, C_MAX = 800000;
+const C_VERIFIED_MIN = 12000;   // 成大紀錄最低約 1.2 萬（53 筆 5 萬以下，平均偏差 0.022%）
+const TABLE_ROWS = [10000,20000,30000,40000,50000,75000,100000,150000,200000,250000,300000,350000,400000,450000,500000,550000,600000,650000,700000,750000,800000];
+function rangeNote(b,C,lo,hi){
+  if(!isFinite(C)) return "";
+  if(!precise(b)) return (C<50000||C>C_MAX) ? "⚠ 線性模型只在 5萬～80萬 驗證過，範圍外參考就好" : "";
+  const parts=[];
+  if(C<C_VERIFIED_MIN) parts.push("⚠ 成大紀錄最低約 1.2 萬，更低的沒實測驗證過（公式本身一樣適用）");
+  if(C>600000) parts.push("超過 60 萬不用過秤");
+  if(C>C_MAX) parts.push("⚠ 超過 80 萬，成大紀錄很少，參考就好");
+  if(C<50000 && isFinite(lo)) parts.push(`低濃度合格範圍很窄（只有 ${fmt(hi-lo,2)} g 寬），W3 請打到小數兩位`);
+  return parts.join("<br>");
+}
+
+let state = load();
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.bottles && s.bottles.length) return Object.assign({T:25.2, tTime:0, Gs:2.72, dataVer:""}, s); }catch(e){}
+  return {bottles: JSON.parse(JSON.stringify(DEFAULTS)), dataVer: DATA_VER, cur:"46", mode:"c2w", inC:"300000", inW:"", inM:"", T:25.2, tTime:0, Gs:2.72};
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+const $ = id => document.getElementById(id);
+const fmt = (x,d=1) => isFinite(x) ? x.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}) : "-";
+const fmtC = x => isFinite(x) ? Math.round(x).toLocaleString("en-US") : "-";
+const cur = () => state.bottles.find(b=>b.no===state.cur) || state.bottles[0];
+// 純水密度：10~35°C 用成大那張表（整數度之間線性內插、四捨五入到小數 7 位，跟成大紀錄逐筆一樣）；表外才用公式（Tanaka 2001，跟表差約 0.000005）
+const rhoFormula = T => 0.99997495*(1-((T-3.983035)**2*(T+301.797))/(522528.9*(T+69.34881)));
+const rwTable = () => (state && state.rwTable) || RW_DEFAULT;
+const rhoInTable = T => { const t = rwTable(), i = Math.floor(T + 1e-9); return t[i] != null && (Math.abs(T - i) < 1e-9 || t[i+1] != null); };
+const rhoW = T => {
+  const t = rwTable(), i = Math.floor(T + 1e-9), f = T - i;
+  if(t[i] != null && f < 1e-9) return t[i];
+  if(t[i] != null && t[i+1] != null) return Math.round((t[i] + (t[i+1]-t[i])*f)*1e7)/1e7;
+  return rhoFormula(T);
+};
+const GLASS_ALPHA = 0.000024;   // 成大的瓶子熱膨脹：V(水溫) = V20 × (1 + 0.000024 × (水溫 − 20))，每支瓶都一樣
+const precise = b => isFinite(b.W1) && isFinite(b.V0) && isFinite(state.T);
+const volT = (b,T) => b.V0 + (b.V1||0)*T;
+// 成大公式：W2 = W1 + V(T)·ρw，C = Gs·ρw/(Gs-ρw) × (W3-W2)/(W2-W1) × 1e6
+const w = (b,c) => { if(!precise(b)) return b.slope*c + b.intercept;
+  const r = rhoW(state.T), G = state.Gs, V = volT(b,state.T); return b.W1 + V*r + c*V*(G-r)/(G*1e6); };
+const c = (b,W) => { if(!precise(b)) return (W - b.intercept)/b.slope;
+  const r = rhoW(state.T), G = state.Gs, V = volT(b,state.T); return G/(G-r)*(W - b.W1 - V*r)/V*1e6; };
+// 舊版存在手機裡的資料沒有成大水密度表：補上，但不動使用者自己加的瓶號
+if(!state.rwTable) state.rwTable = RW_DEFAULT;
+const num = s => { const v = parseFloat(String(s).replace(/,/g,"")); return isFinite(v)?v:NaN; };
+
+// ====== 迴歸 ======
+function fit(points){
+  const n = points.length; if(n<2) return null;
+  let sx=0,sy=0,sxx=0,sxy=0; for(const [W,C] of points){sx+=C;sy+=W;sxx+=C*C;sxy+=C*W;}
+  const d = n*sxx - sx*sx; if(!d) return null;
+  const slope = (n*sxy - sx*sy)/d, intercept = (sy - slope*sx)/n, ym = sy/n;
+  let ssr=0,sst=0,maxDev=0; const res=[];
+  for(const [W,C] of points){ const p=slope*C+intercept; ssr+=(W-p)**2; sst+=(W-ym)**2;
+    const cc=(W-intercept)/slope, dev=(cc/C-1)*100; maxDev=Math.max(maxDev,Math.abs(dev)); res.push({W,C,cc,dev}); }
+  return {slope, intercept, r2: sst?1-ssr/sst:1, n, maxDev, res};
+}
+function parsePaste(text){
+  const pts=[], full=[];
+  for(const line of text.split(/\r?\n/)){
+    const nums = (line.replace(/,/g,"").match(/-?\d+(\.\d+)?%?/g)||[]).filter(s=>!s.endsWith("%")).map(Number);
+    // 成大整列：溫度 水密度 土密度 W1 W2 W3 比瓶濃度 ...
+    const ri = nums.findIndex(v=>v>0.98 && v<1.0);
+    if(ri>0 && nums.length>=ri+6){
+      const [T,rw,Gs,W1,W2,W3,C] = nums.slice(ri-1, ri+6);
+      if(W1>50 && W1<600 && W2>900 && W3>900 && C>=1000){ full.push({T,rw,Gs,W1,W2,W3,C}); pts.push([W3,C]); continue; }
+    }
+    let wi=-1; nums.forEach((v,i)=>{ if(v>=900 && v<=2500) wi=i; });
+    if(wi<0) continue;
+    const ci = nums.findIndex((v,i)=> i>wi && v>=20000 && v<=1500000);
+    if(ci<0) continue;
+    pts.push([nums[wi], nums[ci]]);
+  }
+  return {pts, full};
+}
+// 從成大整列反推 W1 跟瓶容積：每列用成大自己的濃度倒算那一刻的瓶容積 V，再換回 20°C 的 V20（一列就夠，多列取中位數）
+// V = (W3-W1) / (C·(Gs-ρw)/(Gs·1e6) + ρw)；V20 = V / (1 + 0.000024×(水溫-20))
+function fitPhys(full){
+  if(!full.length) return null;
+  const W1 = full[full.length-1].W1;          // 用最後一列的空瓶重（成大重新率定過就以新的為準）
+  const rs = full.filter(r=>r.W1===W1);
+  const v20s = rs.map(r=>{ const k = r.C*(r.Gs-r.rw)/(r.Gs*1e6); return ((r.W3-W1)/(k+r.rw))/(1+GLASS_ALPHA*(r.T-20)); }).sort((a,b)=>a-b);
+  const V20 = v20s[Math.floor(v20s.length/2)], spread = v20s[v20s.length-1]-v20s[0];
+  const V0 = V20*(1-20*GLASS_ALPHA), V1 = V20*GLASS_ALPHA;
+  const Ts = rs.map(r=>r.T), span = Math.max(...Ts)-Math.min(...Ts);
+  let maxDev=0, maxAbs=0; const res = rs.map(r=>{ const rr=rhoW(r.T), V=V0+V1*r.T, cc = r.Gs/(r.Gs-rr)*(r.W3-W1-V*rr)/V*1e6, dev=(cc/r.C-1)*100;
+    maxDev=Math.max(maxDev,Math.abs(dev)); maxAbs=Math.max(maxAbs,Math.abs(cc-r.C)); return {W:r.W3,C:r.C,cc,dev,T:r.T}; });
+  return {W1, V20, V0, V1, V25:V0+V1*25, span, spread, n:rs.length, maxDev, maxAbs, res, Gs:rs[0].Gs, lastT: rs[rs.length-1].T};
+}
+
+// ====== 畫面 ======
+function renderBottles(){
+  $("bottleList").innerHTML = state.bottles.map(b=>`
+    <button class="bottle ${b.no===state.cur?'active':''}" data-no="${b.no}" style="--bc:${b.color}" title="${b.src||''}">
+      <span class="no num">${b.no}</span>
+      <span class="meta">${b.ship?`<span class="ship">${b.ship}</span><br>`:''}
+        ${isFinite(b.V0)?'<span class="badge p">精準・含水溫</span>':'<span class="badge l">線性・不含水溫</span>'}${b.custom?'<span class="badge l">只在這台</span>':''}<br>
+        ${isFinite(b.V0)?`W1 ${b.W1}・V ${volT(b,25).toFixed(2)} mL${b.n?`・${b.n}筆`:''}`:`斜率 ${b.slope.toPrecision(6)}・截距 ${b.intercept.toFixed(2)}`}</span>
+    </button>`).join("");
+  document.querySelectorAll(".bottle").forEach(el=>el.onclick=()=>{state.cur=el.dataset.no; save(); renderAll();});
+}
+function fieldHTML(id,label,unit,val,ph){
+  return `<div class="field"><label>${label}</label><div class="box"><input id="${id}" class="num" inputmode="decimal" value="${val}" placeholder="${ph}" autocomplete="off"><span class="u">${unit}</span></div></div>`;
+}
+function renderInputs(){
+  const m = state.mode;
+  if(m==="c2w") $("inputs").innerHTML = fieldHTML("inC","濃度計讀數","mg/L",state.inC,"300000");
+  if(m==="w2c") $("inputs").innerHTML = fieldHTML("inW","秤到的 W3（空瓶＋渾水）","g",state.inW,"1342.5");
+  if(m==="chk") $("inputs").innerHTML = fieldHTML("inW","秤到的 W3","g",state.inW,"1342.5") + fieldHTML("inM","同時間濃度計","mg/L",state.inM,"300000");
+  $("chips").innerHTML = m==="c2w" ? [1,2,3,4,5,10,20,30,40,50,60].map(x=>`<button data-v="${x*10000}">${x}萬</button>`).join("") : "";
+  document.querySelectorAll("#chips button").forEach(el=>el.onclick=()=>{state.inC=el.dataset.v; save(); renderInputs(); calc();});
+  ["inC","inW","inM"].forEach(id=>{ const el=$(id); if(el) el.oninput=()=>{state[id]=el.value; save(); calc();}; });
+  const first = $("inputs").querySelector("input"); if(first){ first.focus(); first.select(); }
+}
+function bandHTML(items){ return items.map((it,i)=>`<div class="b ${i===1?'mid':''}"><div class="t">${it.t}</div><div class="w num">${it.w}</div><div class="c num">${it.c}</div></div>`).join(""); }
+
+let marker = null;
+function calc(){
+  const b = cur(); document.documentElement.style.setProperty("--c", b.color);
+  $("curNo").textContent = b.no + " 號瓶"; $("curShip").textContent = b.ship ? `（${b.ship}）` : "";
+  let lab="",big="-",sub="",verdict="",band=[],note="";
+  marker=null;
+  if(state.mode==="c2w"){
+    const M = num(state.inC);
+    lab = "標準重量 W3";
+    if(isFinite(M) && M>0){
+      const lo=M/(1+TOL), hi=M/(1-TOL), dg = M<50000 ? 2 : 1;
+      big = `${fmt(w(b,M),dg)}<small>g</small>`;
+      sub = `秤出來落在 ${fmt(w(b,lo),dg)} ～ ${fmt(w(b,hi),dg)} g 之間 = 誤差 ±5% 內`;
+      band = [{t:"合格下限（誤差 +5%）",w:fmt(w(b,lo),dg)+" g",c:fmtC(lo)+" mg/L"},{t:"標準",w:fmt(w(b,M),dg)+" g",c:fmtC(M)+" mg/L"},{t:"合格上限（誤差 −5%）",w:fmt(w(b,hi),dg)+" g",c:fmtC(hi)+" mg/L"}];
+      marker = {c:M, lo, hi};
+      note = rangeNote(b,M,w(b,lo),w(b,hi));
+    }
+  } else if(state.mode==="w2c"){
+    const W = num(state.inW);
+    lab = "比重瓶法濃度";
+    if(isFinite(W) && W>0){
+      const C = c(b,W);
+      big = `${fmtC(C)}<small>mg/L</small>`;
+      sub = `濃度計讀數在 ${fmtC(C*(1-TOL))} ～ ${fmtC(C*(1+TOL))} mg/L 之間 = 誤差 ±5% 內`;
+      band = [{t:"濃度計下限（−5%）",w:fmtC(C*(1-TOL)),c:"mg/L"},{t:"比瓶濃度",w:fmtC(C),c:"mg/L"},{t:"濃度計上限（+5%）",w:fmtC(C*(1+TOL)),c:"mg/L"}];
+      marker = {c:C};
+      note = rangeNote(b,C);
+    }
+  } else {
+    const W = num(state.inW), M = num(state.inM);
+    lab = "比瓶法與濃度計誤差";
+    if(isFinite(W) && W>0){
+      const C = c(b,W);
+      if(isFinite(M) && M>0){
+        const err = (M-C)/C*100, ok = Math.abs(err) <= TOL*100;
+        big = `${err>=0?"+":""}${err.toFixed(2)}<small>%</small>`;
+        verdict = `<span class="verdict ${ok?'ok':'bad'}">${ok?'合格（±5% 內）':'超過 5%'}</span>`;
+        const lo=M/(1+TOL), hi=M/(1-TOL);
+        band = [{t:"比瓶濃度",w:fmtC(C),c:"mg/L"},{t:"誤差",w:`${err>=0?"+":""}${err.toFixed(2)}%`,c:ok?"合格":"不合格"},{t:"這個濃度計讀數的合格克重",w:`${fmt(w(b,lo))}～${fmt(w(b,hi))}`,c:"g"}];
+        marker = {c:M, lo, hi, pt:C};
+        if(!precise(b)) note = "這支瓶是線性模型（不含水溫），跟成大可能差幾個 0.1%，誤差貼近 5% 時以成大的表為準";
+      } else { big = `${fmtC(C)}<small>mg/L</small>`; sub="再填濃度計讀數就會算誤差"; }
+    }
+  }
+  $("heroLab").textContent = lab; $("heroBig").innerHTML = big; $("heroSub").textContent = sub;
+  const modelLine = precise(b)
+    ? `精準模式：成大公式，水溫 ${state.T}°C（水密度 ${rhoW(state.T).toFixed(7)}${rhoInTable(state.T)?'，成大表':'，超出成大表 10~35°C 改用公式'}、W2 ${(b.W1+volT(b,state.T)*rhoW(state.T)).toFixed(2)}）・水溫每差 1°C 約差 0.25 g${b.src?`<br>${b.src}`:''}`
+    : "線性模型：沒有水溫修正，換季節會偏。貼成大整列資料就能升級成精準模式";
+  $("verdictWrap").innerHTML = verdict; $("band").innerHTML = bandHTML(band);
+  $("note").innerHTML = (note ? note + "<br>" : "") + modelLine;
+  renderTable(); renderChart(); renderTemp();
+}
+function renderTemp(){
+  const el = $("waterT"); if(document.activeElement !== el) el.value = state.T;
+  let age = "還沒更新過", stale = true;
+  if(state.tTime){ const h = (Date.now()-state.tTime)/3.6e6; stale = h > 6;
+    age = h < 1 ? `${Math.max(1,Math.round(h*60))} 分鐘前更新` : `${h.toFixed(h<10?1:0)} 小時前更新`; }
+  $("tAge").textContent = age + (stale ? "｜去抄成大最新一筆" : "");
+  $("tempw").classList.toggle("stale", stale);
+}
+$("waterT").oninput = e => { const v = num(e.target.value); if(isFinite(v) && v>0 && v<45){ state.T = v; state.tTime = Date.now(); save(); calc(); } };
+function renderTable(){
+  const b = cur(), M = marker ? marker.c : NaN; let rows="";
+  for(const x of TABLE_ROWS){
+    const i = TABLE_ROWS.indexOf(x), lo2 = i>0 ? (TABLE_ROWS[i-1]+x)/2 : -Infinity, hi2 = i<TABLE_ROWS.length-1 ? (TABLE_ROWS[i+1]+x)/2 : Infinity;
+    const hl = isFinite(M) && M>=lo2 && M<hi2;
+    rows += `<tr class="${hl?'hl':''}"><td class="num">${fmtC(x)}</td><td class="num">${fmt(w(b,x/(1+TOL)))}</td><td class="num">${fmt(w(b,x))}</td><td class="num">${fmt(w(b,x/(1-TOL)))}</td></tr>`;
+  }
+  $("tbody").innerHTML = rows;
+}
+function renderChart(){
+  const b = cur(), W=360,H=240,P={l:42,r:10,t:10,b:24};
+  const y0 = w(b,0)-10, y1 = w(b,C_MAX)+10;
+  const X = v => P.l + (v/C_MAX)*(W-P.l-P.r), Y = v => H-P.b - (v-y0)/(y1-y0)*(H-P.t-P.b);
+  let s = "";
+  for(let x=0;x<=C_MAX;x+=200000){ s+=`<line x1="${X(x)}" x2="${X(x)}" y1="${P.t}" y2="${H-P.b}" stroke="#2c3846"/><text x="${X(x)}" y="${H-8}" fill="#8a99a8" font-size="10" text-anchor="middle">${x/10000}萬</text>`; }
+  const step = 100; for(let y=Math.ceil(y0/step)*step;y<=y1;y+=step){ s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="#2c3846"/><text x="${P.l-4}" y="${Y(y)+3}" fill="#8a99a8" font-size="10" text-anchor="end">${y}</text>`; }
+  if(marker && marker.lo){ s+=`<rect x="${X(marker.lo)}" y="${P.t}" width="${Math.max(1,X(marker.hi)-X(marker.lo))}" height="${H-P.t-P.b}" fill="${b.color}" opacity=".18"/>`; }
+  s += `<line x1="${X(0)}" y1="${Y(w(b,0))}" x2="${X(C_MAX)}" y2="${Y(w(b,C_MAX))}" stroke="${b.color}" stroke-width="2.5"/>`;
+  for(const [Wp,Cp] of (b.points||[])) if(Cp<=C_MAX) s+=`<circle cx="${X(Cp)}" cy="${Y(Wp)}" r="2.6" fill="#e8edf2" opacity=".75"/>`;
+  if(marker && isFinite(marker.c) && marker.c>=0 && marker.c<=C_MAX){ s+=`<circle cx="${X(marker.c)}" cy="${Y(w(b,marker.c))}" r="6" fill="${b.color}" stroke="#fff" stroke-width="2"/>`; }
+  if(marker && isFinite(marker.pt) && marker.pt>=0 && marker.pt<=C_MAX){ s+=`<circle cx="${X(marker.pt)}" cy="${Y(w(b,marker.pt))}" r="5" fill="none" stroke="#ffb020" stroke-width="2"/>`; }
+  $("chart").innerHTML = s;
+}
+function renderAll(){
+  document.querySelectorAll("#modes button").forEach(el=>el.classList.toggle("on", el.dataset.m===state.mode));
+  renderBottles(); renderInputs(); calc();
+}
+document.querySelectorAll("#modes button").forEach(el=>el.onclick=()=>{state.mode=el.dataset.m; save(); renderAll();});
+
+// ====== 新增 / 編輯 ======
+let editing = null;
+function openModal(b){
+  editing = b ? b.no : null;
+  $("mTitle").textContent = b ? `編輯 ${b.no} 號瓶（可補貼新資料，會跟舊資料一起重算）` : "新增瓶號";
+  $("mNo").value = b ? b.no : ""; $("mShip").value = b ? (b.ship||"") : "";
+  $("mData").value = b && b.raw ? b.raw : (b && b.points && b.points.length ? b.points.map(p=>p.join("\t")).join("\n") : "");
+  $("mSlope").value = b ? b.slope : ""; $("mInt").value = b ? b.intercept : "";
+  $("mDel").style.display = b ? "" : "none";
+  $("mask").classList.add("show"); preview();
+}
+function preview(){
+  const {pts, full} = parsePaste($("mData").value), f = fit(pts), fp = fitPhys(full);
+  if(fp){
+    $("fitBox").innerHTML = `<div style="color:var(--ok);font-weight:700">精準模式（成大公式＋水溫）</div>
+      <div><span class="k">抓到整列</span><b>${fp.n}</b> 筆${pts.length>fp.n?`（另有 ${pts.length-fp.n} 筆只有 W3/濃度）`:''}</div>
+      <div><span class="k">W1 空瓶</span><b class="num">${fp.W1}</b> g</div>
+      <div><span class="k">瓶容積 V20</span><b class="num">${fp.V20.toFixed(4)}</b> mL <span class="small">（25°C 時 ${fp.V25.toFixed(3)} mL；成大公式 V = V20×(1+0.000024×(水溫−20))；${fp.n>1?`${fp.n} 列倒算的 V20 最大差 ${fp.spread.toFixed(5)} mL`:'一列就夠'}）</span></div>
+      <div><span class="k">土密度</span><b class="num">${fp.Gs}</b></div>
+      <div><span class="k">跟成大差</span><b class="num" style="color:${fp.maxAbs>1?'var(--warn)':'var(--ok)'}">最大 ${fp.maxAbs.toFixed(2)} mg/L</b> <span class="small">（${fp.maxDev.toFixed(4)}%，用各筆水溫重算 vs 成大濃度；正常應該小於 0.05）</span></div>
+      <div class="small">最後一筆水溫 ${fp.lastT}°C。${fp.maxAbs>1?'⚠ 差超過 1 mg/L：可能貼到不同瓶號、或中間成大換過空瓶重，分開貼再試':''}</div>`;
+    $("resBox").innerHTML = `<table><tr><th>水溫</th><th>W3</th><th>成大濃度</th><th>回推</th><th>偏差</th></tr>${fp.res.map(r=>`<tr><td class="num">${r.T}</td><td class="num">${r.W}</td><td class="num">${fmtC(r.C)}</td><td class="num">${fmtC(r.cc)}</td><td class="num">${r.dev.toFixed(3)}%</td></tr>`).join("")}</table>`;
+    if(f){ $("mSlope").value = f.slope; $("mInt").value = f.intercept; }
+    return;
+  }
+  if(!pts.length){ $("fitBox").innerHTML = "貼上資料後這裡會即時顯示迴歸結果（至少 2 筆，建議 10 筆以上、濃度要拉得開）"; $("resBox").innerHTML=""; return; }
+  if(!f){ $("fitBox").innerHTML = `抓到 ${pts.length} 筆，至少要 2 筆不同濃度才能迴歸`; $("resBox").innerHTML=""; return; }
+  const span = Math.max(...pts.map(p=>p[1])) - Math.min(...pts.map(p=>p[1]));
+  $("fitBox").innerHTML = `<div><span class="k">抓到</span><b>${f.n}</b> 筆</div>
+    <div><span class="k">斜率</span><b class="num">${f.slope}</b></div>
+    <div><span class="k">截距</span><b class="num">${f.intercept}</b></div>
+    <div><span class="k">R²</span><b class="num">${f.r2.toFixed(8)}</b></div>
+    <div><span class="k">最大偏差</span><b class="num" style="color:${f.maxDev>0.3?'var(--warn)':'var(--ok)'}">${f.maxDev.toFixed(3)}%</b> <span class="small">（模型回推濃度 vs 表上比瓶濃度）</span></div>
+    ${f.n<8||span<200000?'<div style="color:var(--warn)">⚠ 資料偏少或濃度範圍太窄，先用著，之後補資料再重算</div>':''}`;
+  $("resBox").innerHTML = `<table><tr><th>W3</th><th>表上濃度</th><th>模型回推</th><th>偏差</th></tr>${f.res.map(r=>`<tr><td class="num">${r.W}</td><td class="num">${fmtC(r.C)}</td><td class="num">${fmtC(r.cc)}</td><td class="num">${r.dev.toFixed(3)}%</td></tr>`).join("")}</table>`;
+  $("mSlope").value = f.slope; $("mInt").value = f.intercept;
+}
+$("mData").oninput = preview;
+$("addBtn").onclick = ()=>openModal(null);
+$("editBtn").onclick = ()=>openModal(cur());
+$("mCancel").onclick = ()=>$("mask").classList.remove("show");
+$("mDel").onclick = ()=>{
+  if(state.bottles.length<=1) return toast("至少要留一個瓶號");
+  if(!confirm(`確定刪除 ${editing} 號瓶？`)) return;
+  state.bottles = state.bottles.filter(b=>b.no!==editing); state.cur = state.bottles[0].no;
+  save(); $("mask").classList.remove("show"); renderAll();
+};
+$("mSave").onclick = ()=>{
+  const no = $("mNo").value.trim(); if(!no) return toast("瓶號要填");
+  const {pts, full} = parsePaste($("mData").value), f = fit(pts), fp = fitPhys(full);
+  let slope = f ? f.slope : num($("mSlope").value), intercept = f ? f.intercept : num($("mInt").value);
+  if(fp && !f){ const r = rhoW(25), V = fp.V25; slope = V*(fp.Gs-r)/(fp.Gs*1e6); intercept = fp.W1 + V*r; }
+  if(!isFinite(slope)||!isFinite(intercept)||slope<=0) return toast("沒有有效的資料或斜率/截距");
+  const exist = state.bottles.find(b=>b.no===no);
+  if(exist && exist.no!==editing && !confirm(`${no} 號已存在，要覆蓋嗎？`)) return;
+  const old = state.bottles.find(b=>b.no===editing);
+  const color = (old||exist)?.color || PALETTE[state.bottles.length % PALETTE.length];
+  const nb = {no, ship:$("mShip").value.trim(), slope, intercept, r2: f?f.r2:null, n: f?f.n:null, color, points: pts,
+    W1: fp ? fp.W1 : old?.W1, V0: fp ? fp.V0 : old?.V0, V1: fp ? fp.V1 : old?.V1, raw: fp ? $("mData").value : old?.raw,
+    src: fp ? `自己貼的 ${fp.n} 筆・最大偏差 ${fp.maxDev.toFixed(3)}%` : old?.src, custom: true};
+  if(fp && !f){ nb.n = fp.n; }
+  if(fp && Math.abs(fp.Gs - state.Gs) > 1e-9){ state.Gs = fp.Gs; toast(`土密度改成 ${fp.Gs}`); }
+  state.bottles = state.bottles.filter(b=>b.no!==editing && b.no!==no);
+  state.bottles.push(nb); state.bottles.sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0));
+  state.cur = no; save(); $("mask").classList.remove("show"); renderAll(); toast(`${no} 號已儲存`);
+};
+
+// ====== 匯出入 / 微控制器 ======
+$("exportBtn").onclick = ()=>{
+  const blob = new Blob([JSON.stringify({bottles:state.bottles},null,2)],{type:"application/json"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = `比重瓶設定_${new Date().toISOString().slice(0,10)}.json`; a.click();
+};
+$("importBtn").onclick = ()=>$("importFile").click();
+$("importFile").onchange = async e=>{
+  try{ const j = JSON.parse(await e.target.files[0].text());
+    if(!j.bottles||!j.bottles.length) throw 0; j.bottles.forEach(b=>b.custom=true); state.bottles = j.bottles; state.cur = j.bottles[0].no; save(); renderAll(); toast("匯入完成");
+  }catch(err){ toast("檔案格式不對"); } e.target.value="";
+};
+$("mcuBtn").onclick = async ()=>{
+  const lines = state.bottles.map(b=>`    ("${b.no}", ${b.slope}, ${b.intercept}, ${isFinite(b.W1)?b.W1:"None"}, ${isFinite(b.V0)?b.V0:"None"}, ${isFinite(b.V0)?(b.V1||0):"None"}),`).join("\n");
+  const txt = `BOTTLES = [\n${lines}\n]`;
+  try{ await navigator.clipboard.writeText(txt); toast("已複製，貼到 main.py 的 BOTTLES"); }
+  catch(e){ prompt("複製下面這段貼到 main.py：", txt); }
+};
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display="none",1800); }
+
+// 鍵盤：Esc 關視窗；在沒聚焦輸入框時直接打數字會跳進輸入框
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape") $("mask").classList.remove("show");
+  if($("mask").classList.contains("show")) return;
+  if(/^[0-9.]$/.test(e.key) && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){
+    const el = $("inputs").querySelector("input"); if(el){ el.focus(); el.value=""; }
+  }
+});
+setInterval(()=>{ $("clock").textContent = new Date().toLocaleString("zh-TW",{hour12:false}); },1000);
+setInterval(renderTemp, 60000);
+
+// ====== 共用瓶號同步：每次打開抓 bottles.json，版本不同就更新（這台自己加的「只在這台」瓶號不動）======
+let OFFICIAL = {ver: DATA_VER, bottles: DEFAULTS};
+function applyOfficial(off){
+  const before = new Set(state.bottles.map(b=>b.no));
+  const locals = state.bottles.filter(b=>b.custom), localNos = new Set(locals.map(b=>b.no));
+  state.bottles = off.bottles.filter(b=>!localNos.has(b.no)).map(b=>JSON.parse(JSON.stringify(b))).concat(locals)
+    .sort((a,b)=>(parseFloat(a.no)||0)-(parseFloat(b.no)||0));
+  state.dataVer = off.ver;
+  if(off.rwTable && typeof off.rwTable === "object" && Object.keys(off.rwTable).length >= 2) state.rwTable = off.rwTable;
+  if(!state.bottles.some(b=>b.no===state.cur)) state.cur = state.bottles[0].no;
+  return off.bottles.map(b=>b.no).filter(no=>!before.has(no));
+}
+function renderVer(){
+  const el = $("dataVer"); if(!el) return;
+  el.textContent = "共用瓶號資料 " + (state.dataVer||"?") + (state.bottles.some(b=>b.custom) ? "（另有這台自己加的）" : "");
+}
+async function syncOfficial(){
+  try{
+    const r = await fetch("bottles.json", {cache:"no-cache"});
+    if(!r.ok) throw 0;
+    const j = await r.json();
+    if(!j || !j.ver || !Array.isArray(j.bottles) || !j.bottles.length) throw 0;
+    OFFICIAL = j;
+    if(j.ver !== state.dataVer){
+      const added = applyOfficial(j); save(); renderAll();
+      toast(added.length ? "瓶號資料更新了：新增 " + added.join("、") + " 號" : "瓶號資料更新了");
+    }
+  }catch(e){ /* 斷網或讀不到：沿用這台上次的資料 */ }
+  renderVer();
+}
+$("resetBtn").onclick = ()=>{
+  if(!confirm("把瓶號換回共用資料？這台自己加或改過的瓶號會被清掉")) return;
+  state.bottles = JSON.parse(JSON.stringify(OFFICIAL.bottles)); state.dataVer = OFFICIAL.ver;
+  if(!state.bottles.some(b=>b.no===state.cur)) state.cur = state.bottles[0].no;
+  save(); renderAll(); renderVer(); toast("已換回共用瓶號資料");
+};
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+renderAll(); renderVer(); syncOfficial();
+</script>
+</body>
+</html>
